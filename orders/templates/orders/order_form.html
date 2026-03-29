@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RabbitMQ Order Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: var(--card-bg);
+            padding: 2rem 3rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            width: 400px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            color: #e2e8f0;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background-color: #334155;
+            color: white;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 6px;
+            background-color: var(--primary);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 1rem;
+        }
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+        .message {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 6px;
+            text-align: center;
+            display: none;
+        }
+        .success {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+            display: block;
+        }
+        .error {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Place an Order</h1>
+    <form id="orderForm">
+        <div class="form-group">
+            <label for="item">Item Name</label>
+            <input type="text" id="item" name="item" value="Mechanical Keyboard" required>
+        </div>
+        <div class="form-group">
+            <label for="price">Price ($)</label>
+            <input type="number" id="price" name="price" value="120" required>
+        </div>
+        <div class="form-group">
+            <label for="type">Item Type</label>
+            <select id="type" name="type">
+                <option value="physical">Physical Product</option>
+                <option value="digital">Digital Download</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="speed">Shipping Speed</label>
+            <select id="speed" name="speed">
+                <option value="standard">Standard (5-7 Days)</option>
+                <option value="express">Express (1-2 Days)</option>
+            </select>
+        </div>
+        <button type="submit" id="submitBtn">Send Order to Pipeline</button>
+    </form>
+    
+    <div id="statusMessage" class="message"></div>
+</div>
+
+<script>
+    document.getElementById('orderForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const btn = document.getElementById('submitBtn');
+        const msg = document.getElementById('statusMessage');
+        const formData = new FormData(this);
+        
+        btn.disabled = true;
+        btn.innerText = 'Processing...';
+        msg.className = 'message';
+        
+        fetch('/submit/', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                msg.textContent = `Order ${data.order_id} published successfully! Check your microservice terminals.`;
+                msg.className = 'message success';
+            } else {
+                msg.textContent = `Error: ${data.message}. Is RabbitMQ running?`;
+                msg.className = 'message error';
+            }
+        })
+        .catch(err => {
+            msg.textContent = 'Failed to submit order. Make sure the server is running.';
+            msg.className = 'message error';
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerText = 'Send Order to Pipeline';
+        });
+    });
+</script>
+
+</body>
+</html>
